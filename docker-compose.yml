@@ -1,0 +1,24 @@
+services:
+  lernapp:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=file:/data/lernapp.db
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - ICLOUD_SYNC_URL=http://icloud-sync:8000
+    volumes:
+      - lernapp-data:/data
+    depends_on:
+      - icloud-sync
+
+  icloud-sync:
+    build: ./python
+    ports:
+      - "8000:8000"
+    volumes:
+      - icloud-cookies:/tmp/icloud_cookies
+
+volumes:
+  lernapp-data:
+  icloud-cookies:

@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Note {
+  id          String   @id @default(cuid())
+  title       String
+  content     String
+  subject     String?
+  source      String   @default("upload") // "icloud" | "upload"
+  rawFilePath String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  flashcards    Flashcard[]
+  quizQuestions QuizQuestion[]
+  summaries     Summary[]
+}
+
+model Flashcard {
+  id           String   @id @default(cuid())
+  noteId       String
+  note         Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  question     String
+  answer       String
+  createdAt    DateTime @default(now())
+
+  // SM-2 Spaced Repetition Fields
+  easeFactor   Float    @default(2.5)
+  interval     Int      @default(1)   // days until next review
+  repetitions  Int      @default(0)
+  nextReview   DateTime @default(now())
+  lastReview   DateTime?
+
+  reviews FlashcardReview[]
+}
+
+model FlashcardReview {
+  id          String    @id @default(cuid())
+  flashcardId String
+  flashcard   Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  quality     Int       // 0-5 (SM-2 quality rating)
+  reviewedAt  DateTime  @default(now())
+}
+
+model QuizQuestion {
+  id            String   @id @default(cuid())
+  noteId        String
+  note          Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  question      String
+  options       String   // JSON array of 4 options
+  correctIndex  Int      // 0-3
+  explanation   String?
+  createdAt     DateTime @default(now())
+
+  attempts QuizAttempt[]
+}
+
+model QuizAttempt {
+  id             String       @id @default(cuid())
+  questionId     String
+  question       QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedIndex  Int
+  isCorrect      Boolean
+  attemptedAt    DateTime     @default(now())
+}
+
+model Summary {
+  id        String   @id @default(cuid())
+  noteId    String
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  content   String
+  keyPoints String   // JSON array of key points
+  createdAt DateTime @default(now())
+}
+
+model StudySession {
+  id           String   @id @default(cuid())
+  type         String   // "flashcard" | "quiz"
+  noteIds      String   // JSON array of note IDs
+  cardsStudied Int      @default(0)
+  correctCount Int      @default(0)
+  duration     Int      @default(0) // seconds
+  completedAt  DateTime @default(now())
+}
+
+model ICloudConfig {
+  id        String   @id @default("default")
+  appleId   String
+  cookieDir String   @default("/tmp/icloud_cookies")
+  lastSync  DateTime?
+  updatedAt DateTime @updatedAt
+}
